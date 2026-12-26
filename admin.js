@@ -210,6 +210,7 @@ async function refreshAccess(user) {
     }
     startDashboard();
   } catch (error) {
+    if (currentUser?.uid !== user.uid) return;
     $('#login-panel').hidden = true;
     $('#access-panel').hidden = false;
     $('#access-message').textContent = `Could not verify your permissions: ${error.message}`;

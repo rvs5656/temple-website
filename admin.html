@@ -22,13 +22,13 @@
       <section id="configuration-message" class="admin-message" hidden>
         <p class="eyebrow">One-time setup</p>
         <h1>Connect Firebase</h1>
-        <p>Update <code>firebase-config.js</code> with your Firebase web app settings before signing in.</p>
+        <p>Set the Firebase web app settings and <code>OWNER_EMAIL</code> in <code>firebase-config.js</code> before signing in.</p>
       </section>
 
       <section id="login-panel" class="admin-login" hidden>
         <p class="eyebrow">Temple administration</p>
         <h1>Admin sign in</h1>
-        <p>Sign in with a Google account that has been approved by the temple's Super Admin.</p>
+        <p>Sign in with the verified Google account configured as the website owner.</p>
         <button id="google-sign-in" class="button button-dark" type="button">Continue with Google</button>
       </section>
 
@@ -51,6 +51,7 @@
           <h2 id="event-form-heading">Add an event</h2>
           <form id="event-form" class="admin-form">
             <input id="event-id" type="hidden">
+            <input id="event-status" type="hidden" value="published">
             <label>Event name<input id="event-title" name="title" required maxlength="120"></label>
             <div class="form-row">
               <label>Event date<input id="event-date" name="eventDate" type="date" required></label>
@@ -92,29 +93,6 @@
           <div id="admin-timings" class="admin-list"></div>
         </section>
 
-        <section id="super-admin-panel" class="admin-panel" aria-labelledby="admin-users-heading" hidden>
-          <p class="eyebrow">Super Admin only</p>
-          <h2 id="admin-users-heading">Authorized administrators</h2>
-          <p class="panel-help">The invited person must sign in once with Google first. Add their Firebase Auth UID, email, and role here.</p>
-          <form id="administrator-form" class="admin-form">
-            <label>Firebase Auth UID<input id="administrator-uid" required autocomplete="off"></label>
-            <label>Google account email<input id="administrator-email" type="email" required autocomplete="email"></label>
-            <label>Role
-              <select id="administrator-role">
-                <option value="content-admin">Content Admin</option>
-                <option value="super-admin">Super Admin</option>
-              </select>
-            </label>
-            <button class="button button-dark" type="submit">Authorize administrator</button>
-          </form>
-          <div id="admin-users" class="admin-list"></div>
-        </section>
-
-        <section class="admin-panel photo-notice" aria-labelledby="photo-feature-heading">
-          <p class="eyebrow">Photo gallery</p>
-          <h2 id="photo-feature-heading">Photo uploads are not enabled</h2>
-          <p>Firebase Storage pricing depends on current project and bucket requirements. No Storage bucket is created and no upload code is active until the storage option and any billing requirements are confirmed.</p>
-        </section>
       </section>
     </main>
   </body>

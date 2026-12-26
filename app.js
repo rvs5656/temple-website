@@ -78,8 +78,9 @@ function renderEvents() {
     String(today.getDate()).padStart(2, '0'),
   ].join('-');
   const sorted = [...events].sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
-  const upcoming = sorted.filter((event) => event.eventDate >= todayKey && event.status !== 'cancelled');
-  const archive = sorted.filter((event) => event.eventDate < todayKey || event.status === 'cancelled');
+  const published = sorted.filter((event) => event.status === 'published');
+  const upcoming = published.filter((event) => event.eventDate >= todayKey);
+  const archive = published.filter((event) => event.eventDate < todayKey);
 
   const upcomingContainer = $('#events-list');
   upcomingContainer.replaceChildren(...upcoming.slice(0, 6).map(makeEventCard));
@@ -117,7 +118,7 @@ function renderCalendar() {
     const cell = element('div', 'calendar-cell');
     const key = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     cell.append(element('span', 'calendar-day-number', String(day)));
-    for (const event of events.filter((item) => item.eventDate === key && item.status !== 'cancelled')) {
+    for (const event of events.filter((item) => item.eventDate === key && item.status === 'published')) {
       const label = element('span', 'calendar-event', event.title);
       label.title = event.title;
       cell.append(label);
@@ -169,8 +170,8 @@ async function loadPublicContent() {
   if (!firebaseConfigured) return;
   try {
     const { db, firestoreSdk } = await getFirebase();
-    const { collection, onSnapshot } = firestoreSdk;
-    onSnapshot(collection(db, 'events'), (snapshot) => {
+    const { collection, onSnapshot, query, where } = firestoreSdk;
+    onSnapshot(query(collection(db, 'events'), where('status', '==', 'published')), (snapshot) => {
       events.splice(0, events.length, ...snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
       setStatus('events-status', '');
       renderEvents();

@@ -1,13 +1,11 @@
-import { firebaseConfigured } from './firebase-config.js';
+import { firebaseConfigured, OWNER_EMAIL } from './firebase-config.js';
 import { getFirebase } from './firebase-client.js';
 
 const $ = (selector) => document.querySelector(selector);
 let services;
 let currentUser;
-let currentAdmin;
 let events = [];
 let timings = [];
-let administrators = [];
 let unsubscribeData = [];
 
 function textElement(tag, className, value) {
@@ -31,7 +29,6 @@ function clearSubscriptions() {
 function stopDashboard() {
   clearSubscriptions();
   $('#dashboard').hidden = true;
-  $('#super-admin-panel').hidden = true;
 }
 
 function formatDate(dateString) {
@@ -70,15 +67,14 @@ function renderEvents() {
     const actions = document.createElement('div');
     actions.className = 'row-actions';
     addAction(actions, 'Edit', () => editEvent(item));
-    if (item.status !== 'cancelled') {
-      addAction(actions, 'Cancel', async () => {
-        if (!window.confirm(`Cancel "${item.title}"?`)) return;
-        await perform(() => services.firestoreSdk.updateDoc(
-          services.firestoreSdk.doc(services.db, 'events', item.id),
-          { status: 'cancelled' },
-        ), 'Event cancelled.');
-      });
-    }
+    const nextStatus = item.status === 'cancelled' ? 'published' : 'cancelled';
+    addAction(actions, item.status === 'cancelled' ? 'Publish' : 'Cancel', async () => {
+      if (nextStatus === 'cancelled' && !window.confirm(`Cancel "${item.title}"?`)) return;
+      await perform(() => services.firestoreSdk.updateDoc(
+        services.firestoreSdk.doc(services.db, 'events', item.id),
+        { status: nextStatus },
+      ), nextStatus === 'published' ? 'Event published.' : 'Event cancelled.');
+    });
     addAction(actions, 'Delete', async () => {
       if (!window.confirm(`Permanently delete "${item.title}"?`)) return;
       await perform(() => services.firestoreSdk.deleteDoc(
@@ -118,37 +114,6 @@ function renderTimings() {
   }
 }
 
-function renderAdministrators() {
-  const container = $('#admin-users');
-  container.replaceChildren();
-  for (const account of administrators) {
-    const row = document.createElement('article');
-    row.className = 'admin-row';
-    const details = document.createElement('div');
-    details.append(textElement('strong', '', account.email));
-    details.append(textElement('p', '', `${account.role === 'super-admin' ? 'Super Admin' : 'Content Admin'} · ${account.active ? 'Active' : 'Revoked'}`));
-    const actions = document.createElement('div');
-    actions.className = 'row-actions';
-    if (account.id !== currentUser.uid) {
-      addAction(actions, account.active ? 'Revoke' : 'Restore', async () => {
-        const nextActive = !account.active;
-        await perform(() => services.firestoreSdk.updateDoc(
-          services.firestoreSdk.doc(services.db, 'administrators', account.id),
-          { active: nextActive },
-        ), nextActive ? 'Administrator access restored.' : 'Administrator access revoked.');
-      });
-      addAction(actions, 'Remove', async () => {
-        if (!window.confirm(`Remove ${account.email} from the administrator list?`)) return;
-        await perform(() => services.firestoreSdk.deleteDoc(
-          services.firestoreSdk.doc(services.db, 'administrators', account.id),
-        ), 'Administrator removed.');
-      });
-    }
-    row.append(details, actions);
-    container.append(row);
-  }
-}
-
 function editEvent(item) {
   $('#event-id').value = item.id;
   $('#event-title').value = item.title || '';
@@ -157,6 +122,7 @@ function editEvent(item) {
   $('#event-end').value = item.endTime || '';
   $('#event-description').value = item.description || '';
   $('#event-photo').value = item.photoUrl || '';
+  $('#event-status').value = item.status === 'cancelled' ? 'cancelled' : 'published';
   $('#event-form-heading').textContent = 'Edit event';
   $('#event-submit').textContent = 'Save changes';
   $('#event-cancel-edit').hidden = false;
@@ -166,6 +132,7 @@ function editEvent(item) {
 function resetEventForm() {
   $('#event-form').reset();
   $('#event-id').value = '';
+  $('#event-status').value = 'published';
   $('#event-form-heading').textContent = 'Add an event';
   $('#event-submit').textContent = 'Publish event';
   $('#event-cancel-edit').hidden = true;
@@ -210,21 +177,16 @@ function listenToCollection(collectionName, onData) {
   unsubscribeData.push(unsubscribe);
 }
 
-function startDashboard(adminRecord) {
+function startDashboard() {
   clearSubscriptions();
-  currentAdmin = adminRecord;
   $('#login-panel').hidden = true;
   $('#access-panel').hidden = true;
   $('#dashboard').hidden = false;
   $('#admin-email').textContent = currentUser.email || '';
-  $('#super-admin-panel').hidden = adminRecord.role !== 'super-admin';
   showStatus('');
 
   listenToCollection('events', (items) => { events = items; renderEvents(); });
   listenToCollection('poojaTimings', (items) => { timings = items; renderTimings(); });
-  if (adminRecord.role === 'super-admin') {
-    listenToCollection('administrators', (items) => { administrators = items; renderAdministrators(); });
-  }
 }
 
 async function refreshAccess(user) {
@@ -235,20 +197,18 @@ async function refreshAccess(user) {
   if (!user) return;
 
   try {
-    const { db, firestoreSdk } = services;
-    const snapshot = await firestoreSdk.getDoc(firestoreSdk.doc(db, 'administrators', user.uid));
-    const record = snapshot.exists() ? snapshot.data() : null;
-    const authorized = record
-      && record.active === true
-      && record.email === user.email
-      && ['super-admin', 'content-admin'].includes(record.role);
+    const token = await services.authSdk.getIdTokenResult(user, true);
+    if (currentUser?.uid !== user.uid) return;
+    const googleVerified = token.signInProvider === 'google.com'
+      && token.claims.email_verified === true;
+    const authorized = googleVerified && user.email === OWNER_EMAIL;
     if (!authorized) {
       $('#login-panel').hidden = true;
       $('#access-panel').hidden = false;
-      $('#access-message').textContent = `The Google account ${user.email || ''} is not authorized. Contact a Super Admin to request access.`;
+      $('#access-message').textContent = `Only the verified Google account configured as OWNER_EMAIL (${OWNER_EMAIL}) can manage this website.`;
       return;
     }
-    startDashboard(record);
+    startDashboard();
   } catch (error) {
     $('#login-panel').hidden = true;
     $('#access-panel').hidden = false;
@@ -280,7 +240,7 @@ $('#event-form').addEventListener('submit', async (event) => {
     startTime: $('#event-start').value,
     endTime: $('#event-end').value,
     photoUrl,
-    status: 'upcoming',
+    status: $('#event-status').value,
   };
   await perform(() => id
     ? updateDoc(doc(services.db, 'events', id), data)
@@ -314,19 +274,6 @@ $('#timing-form').addEventListener('submit', async (event) => {
 
 $('#timing-cancel-edit').addEventListener('click', resetTimingForm);
 
-$('#administrator-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const uid = $('#administrator-uid').value.trim();
-  const email = $('#administrator-email').value.trim();
-  const role = $('#administrator-role').value;
-  if (!uid || !email) return;
-  await perform(() => services.firestoreSdk.setDoc(
-    services.firestoreSdk.doc(services.db, 'administrators', uid),
-    { email, role, active: true },
-  ), 'Administrator authorized.');
-  if (!$('#dashboard-status').classList.contains('status-error')) $('#administrator-form').reset();
-});
-
 $('#google-sign-in').addEventListener('click', async () => {
   try {
     await services.authSdk.signInWithPopup(services.auth, services.googleProvider);
@@ -343,7 +290,11 @@ $('#google-sign-in').addEventListener('click', async () => {
 $('#access-sign-out').addEventListener('click', signOut);
 $('#dashboard-sign-out').addEventListener('click', signOut);
 
-if (!firebaseConfigured) {
+const ownerEmailConfigured = OWNER_EMAIL
+  && OWNER_EMAIL.includes('@')
+  && !OWNER_EMAIL.startsWith('REPLACE_WITH');
+
+if (!firebaseConfigured || !ownerEmailConfigured) {
   $('#configuration-message').hidden = false;
 } else {
   getFirebase().then((connected) => {

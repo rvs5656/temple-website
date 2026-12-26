@@ -2,25 +2,11 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function adminPath(uid) {
-      return /databases/$(database)/documents/administrators/$(uid);
-    }
-
-    function activeAdmin() {
-      return signedIn()
-        && exists(adminPath(request.auth.uid))
-        && get(adminPath(request.auth.uid)).data.active == true
-        && get(adminPath(request.auth.uid)).data.email == request.auth.token.email
-        && get(adminPath(request.auth.uid)).data.role in ['super-admin', 'content-admin'];
-    }
-
-    function superAdmin() {
-      return activeAdmin()
-        && get(adminPath(request.auth.uid)).data.role == 'super-admin';
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'REPLACE_WITH_OWNER_EMAIL'
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
     function validEvent(data) {
@@ -42,14 +28,18 @@ service cloud.firestore {
         && data.endTime is string
         && data.photoUrl is string
         && (data.photoUrl == '' || data.photoUrl.matches('https://.*'))
-        && data.status in ['upcoming', 'cancelled']
+        && data.status in ['published', 'cancelled']
         && data.createdAt is timestamp
         && data.createdBy is string;
     }
 
     function validTiming(data) {
-      return data.keys().hasAll(['name', 'day', 'startTime', 'endTime', 'description', 'updatedAt'])
-        && data.keys().hasOnly(['name', 'day', 'startTime', 'endTime', 'description', 'updatedAt'])
+      return data.keys().hasAll([
+          'name', 'day', 'startTime', 'endTime', 'description', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'day', 'startTime', 'endTime', 'description', 'updatedAt'
+        ])
         && data.name is string
         && data.name.size() > 0
         && data.name.size() <= 100
@@ -61,51 +51,30 @@ service cloud.firestore {
     }
 
     match /events/{eventId} {
-      allow read: if true;
-      allow create: if activeAdmin()
+      allow read: if isOwner() || resource.data.status == 'published';
+      allow create: if isOwner()
         && validEvent(request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update: if activeAdmin()
+      allow update: if isOwner()
         && validEvent(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if activeAdmin();
+      allow delete: if isOwner();
     }
 
     match /poojaTimings/{timingId} {
       allow read: if true;
-      allow create, update: if activeAdmin()
+      allow create, update: if isOwner()
         && validTiming(request.resource.data)
         && request.resource.data.updatedAt == request.time;
-      allow delete: if activeAdmin();
+      allow delete: if isOwner();
     }
 
+    // The existing gallery remains public and read-only. No upload rules exist.
     match /photos/{photoId} {
       allow read: if true;
-      allow create, update: if activeAdmin()
-        && request.resource.data.keys().hasAll(['photoUrl', 'caption', 'createdAt', 'createdBy'])
-        && request.resource.data.keys().hasOnly(['photoUrl', 'caption', 'createdAt', 'createdBy'])
-        && request.resource.data.photoUrl is string
-        && request.resource.data.photoUrl.matches('https://.*')
-        && request.resource.data.caption is string
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.createdBy == request.auth.uid;
-      allow delete: if activeAdmin();
-    }
-
-    match /administrators/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || superAdmin());
-      allow list: if superAdmin();
-      allow create, update: if superAdmin()
-        && uid != request.auth.uid
-        && request.resource.data.keys().hasAll(['email', 'role', 'active'])
-        && request.resource.data.keys().hasOnly(['email', 'role', 'active'])
-        && request.resource.data.email is string
-        && request.resource.data.email.size() > 3
-        && request.resource.data.role in ['super-admin', 'content-admin']
-        && request.resource.data.active is bool;
-      allow delete: if superAdmin() && uid != request.auth.uid;
+      allow write: if false;
     }
   }
 }

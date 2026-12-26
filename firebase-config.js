@@ -10,6 +10,9 @@ export const firebaseConfig = {
   appId: 'REPLACE_WITH_FIREBASE_APP_ID',
 };
 
+// Use the same exact, lowercase email in firebase-firestore.rules.
+export const OWNER_EMAIL = 'REPLACE_WITH_OWNER_EMAIL';
+
 export const firebaseConfigured = Object.values(firebaseConfig).every(
   (value) => value && !value.startsWith('REPLACE_WITH'),
 );

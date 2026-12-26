@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function adminPath(uid) {
+      return /databases/$(database)/documents/administrators/$(uid);
+    }
+
+    function activeAdmin() {
+      return signedIn()
+        && exists(adminPath(request.auth.uid))
+        && get(adminPath(request.auth.uid)).data.active == true
+        && get(adminPath(request.auth.uid)).data.email == request.auth.token.email
+        && get(adminPath(request.auth.uid)).data.role in ['super-admin', 'content-admin'];
+    }
+
+    function superAdmin() {
+      return activeAdmin()
+        && get(adminPath(request.auth.uid)).data.role == 'super-admin';
+    }
+
+    function validEvent(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'eventDate', 'startTime', 'endTime',
+          'photoUrl', 'status', 'createdAt', 'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'eventDate', 'startTime', 'endTime',
+          'photoUrl', 'status', 'createdAt', 'createdBy'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.eventDate is string
+        && data.startTime is string
+        && data.endTime is string
+        && data.photoUrl is string
+        && (data.photoUrl == '' || data.photoUrl.matches('https://.*'))
+        && data.status in ['upcoming', 'cancelled']
+        && data.createdAt is timestamp
+        && data.createdBy is string;
+    }
+
+    function validTiming(data) {
+      return data.keys().hasAll(['name', 'day', 'startTime', 'endTime', 'description', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'day', 'startTime', 'endTime', 'description', 'updatedAt'])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 100
+        && data.day is string
+        && data.startTime is string
+        && data.endTime is string
+        && data.description is string
+        && data.updatedAt is timestamp;
+    }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if activeAdmin()
+        && validEvent(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if activeAdmin()
+        && validEvent(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if activeAdmin();
+    }
+
+    match /poojaTimings/{timingId} {
+      allow read: if true;
+      allow create, update: if activeAdmin()
+        && validTiming(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if activeAdmin();
+    }
+
+    match /photos/{photoId} {
+      allow read: if true;
+      allow create, update: if activeAdmin()
+        && request.resource.data.keys().hasAll(['photoUrl', 'caption', 'createdAt', 'createdBy'])
+        && request.resource.data.keys().hasOnly(['photoUrl', 'caption', 'createdAt', 'createdBy'])
+        && request.resource.data.photoUrl is string
+        && request.resource.data.photoUrl.matches('https://.*')
+        && request.resource.data.caption is string
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdBy == request.auth.uid;
+      allow delete: if activeAdmin();
+    }
+
+    match /administrators/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || superAdmin());
+      allow list: if superAdmin();
+      allow create, update: if superAdmin()
+        && uid != request.auth.uid
+        && request.resource.data.keys().hasAll(['email', 'role', 'active'])
+        && request.resource.data.keys().hasOnly(['email', 'role', 'active'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.role in ['super-admin', 'content-admin']
+        && request.resource.data.active is bool;
+      allow delete: if superAdmin() && uid != request.auth.uid;
+    }
+  }
+}

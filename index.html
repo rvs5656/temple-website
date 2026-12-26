@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fbf7ee">
+    <meta name="description" content="Visit Sri Mahishasura Mardhini Devi Sannidhi in Navilgon. See temple timings, upcoming events, and photographs.">
+    <title>Sri Mahishasura Mardhini Devi Sannidhi · Navilgon</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Temple home">
+        <span class="brand-mark" aria-hidden="true">ॐ</span>
+        <span class="brand-name">Sri Mahishasura Mardhini<small>Devi Sannidhi · Navilgon</small></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#about">The Temple</a>
+        <a href="#timings">Pooja Timings</a>
+        <a href="#events">Events</a>
+        <a href="#calendar">Calendar</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div class="hero-decoration" aria-hidden="true">ॐ</div>
+        <p class="eyebrow">A sacred place in Navilgon</p>
+        <h1>Come as you are.<br><em>Leave with peace.</em></h1>
+        <p class="hero-intro">A place for prayer, community, and the enduring grace of the Divine Mother. Devotees and visitors are warmly welcome.</p>
+        <a class="button button-saffron" href="#visit">Plan your visit <span aria-hidden="true">→</span></a>
+        <a class="hero-secondary" href="#events">Explore upcoming events ↓</a>
+        <p class="hero-location">Navilgon · Karnataka, India</p>
+      </section>
+
+      <section class="intro section" id="about">
+        <p class="eyebrow">A place for everyone</p>
+        <h2>In the presence of<br><em>the Divine Mother</em></h2>
+        <p>Sri Mahishasura Mardhini Devi Sannidhi welcomes devotees and visitors to pause, pray, and be part of a caring community. We look forward to welcoming you.</p>
+      </section>
+
+      <section class="section section-tint" id="timings">
+        <div class="section-heading">
+          <div><p class="eyebrow">Join us in prayer</p><h2>Pooja <em>timings</em></h2></div>
+          <span class="section-symbol" aria-hidden="true">◷</span>
+        </div>
+        <p id="timings-status" class="status-message" aria-live="polite">Connect Firebase to publish current pooja timings.</p>
+        <div id="timings-list" class="timings-grid"></div>
+      </section>
+
+      <section class="section" id="events">
+        <div class="section-heading">
+          <div><p class="eyebrow">Gather in devotion</p><h2>Upcoming <em>events</em></h2></div>
+          <span class="section-symbol" aria-hidden="true">✳</span>
+        </div>
+        <p id="events-status" class="status-message" aria-live="polite">Connect Firebase to publish temple events.</p>
+        <div id="events-list" class="event-grid"></div>
+        <div class="archive">
+          <h3>Past events</h3>
+          <div id="archive-list" class="archive-list"></div>
+        </div>
+      </section>
+
+      <section class="section section-tint" id="calendar">
+        <div class="section-heading">
+          <div><p class="eyebrow">Mark your calendar</p><h2>Temple <em>calendar</em></h2></div>
+          <div class="calendar-controls">
+            <button type="button" id="calendar-previous" aria-label="Previous month">←</button>
+            <span id="calendar-month" aria-live="polite"></span>
+            <button type="button" id="calendar-next" aria-label="Next month">→</button>
+          </div>
+        </div>
+        <div id="calendar-grid" class="calendar-grid" aria-label="Events calendar"></div>
+      </section>
+
+      <section class="section" id="gallery">
+        <div class="section-heading">
+          <div><p class="eyebrow">Moments of faith</p><h2>Temple <em>gallery</em></h2></div>
+          <span class="section-symbol" aria-hidden="true">◇</span>
+        </div>
+        <p id="gallery-status" class="status-message" aria-live="polite">Photographs will be shared here.</p>
+        <div id="gallery-list" class="gallery-grid"></div>
+        <p class="storage-note">Photo uploads are not enabled yet. See the README for the storage and billing decision.</p>
+      </section>
+
+      <section class="visit-section" id="visit">
+        <div>
+          <p class="eyebrow">Your visit is welcome</p>
+          <h2>Find your way<br><em>to the temple</em></h2>
+          <p class="visit-copy">We look forward to welcoming you at Sri Mahishasura Mardhini Devi Sannidhi.</p>
+          <p class="contact-line"><strong>Location</strong><br>Navilgon, Karnataka, India</p>
+          <p class="contact-line"><strong>Darshan</strong><br>Please contact the temple for current timings.</p>
+        </div>
+        <div class="visit-card">
+          <span aria-hidden="true">ॐ</span>
+          <p>May peace and blessings<br>be with you.</p>
+          <a href="https://maps.google.com/?q=Navilgon+Karnataka" target="_blank" rel="noopener noreferrer">Open directions <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="contact">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">ॐ</span>
+        <span class="brand-name">Sri Mahishasura Mardhini<small>Devi Sannidhi · Navilgon</small></span>
+      </a>
+      <p>With devotion and a warm welcome for all.</p>
+      <a href="admin.html">Admin Login</a>
+      <span>© <span id="copyright-year"></span> Sri Mahishasura Mardhini Devi Sannidhi</span>
+    </footer>
+  </body>
+</html>

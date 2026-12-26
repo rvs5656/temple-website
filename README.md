@@ -16,9 +16,9 @@ Temple description and visit information remain in `index.html`. The existing ti
 ## Firebase Console setup
 
 1. Create a Firebase project and register a Web App.
-2. In `firebase-config.js`, replace the `REPLACE_WITH_...` values in `firebaseConfig` with the Web App configuration from **Project settings → General → Your apps**. These are public web-app identifiers, not service-account credentials.
-3. In the same file, replace `REPLACE_WITH_OWNER_EMAIL` with the exact, lowercase email address of the Google account that owns the site.
-4. Open `firebase-firestore.rules`, replace its `REPLACE_WITH_OWNER_EMAIL` string with that same exact, lowercase email, and publish the entire file in **Firestore Database → Rules**. Keep the two email values identical.
+2. `firebase-config.js` is now populated with the Web App configuration from **Project settings → General → Your apps**. These are public web-app identifiers, not service-account credentials.
+3. In the same file, `OWNER_EMAIL` is set to `rvs5656@gmail.com`. Change it if your Firebase Google account uses a different address.
+4. Open `firebase-firestore.rules` and make sure the email in `isOwner()` matches `OWNER_EMAIL` in `firebase-config.js`, then publish the entire file in **Firestore Database → Rules**.
 5. In **Authentication → Sign-in method**, enable Google. Add `localhost` for local testing and `rvs5656.github.io` (or your custom domain) to **Authorized domains**.
 6. Create a Cloud Firestore database. The rules below allow public reads of published events, timings, and existing gallery metadata; only the verified owner Google account can write events or timings. No administrator collection or client-side role assignment is used.
 
@@ -90,7 +90,7 @@ service cloud.firestore {
     function isOwner() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'REPLACE_WITH_OWNER_EMAIL'
+        && request.auth.token.email == 'rvs5656@gmail.com'
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 

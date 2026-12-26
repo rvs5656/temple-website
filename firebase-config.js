@@ -2,16 +2,16 @@
 // These public project identifiers are safe to include in a static website.
 // Never add service-account keys, private keys, or server credentials here.
 export const firebaseConfig = {
-  apiKey: 'REPLACE_WITH_FIREBASE_WEB_API_KEY',
-  authDomain: 'REPLACE_WITH_PROJECT_ID.firebaseapp.com',
-  projectId: 'REPLACE_WITH_PROJECT_ID',
-  storageBucket: 'REPLACE_WITH_PROJECT_ID.firebasestorage.app',
-  messagingSenderId: 'REPLACE_WITH_MESSAGING_SENDER_ID',
-  appId: 'REPLACE_WITH_FIREBASE_APP_ID',
+  apiKey: 'AIzaSyAms-SmhvFazNeATfx-QmkArE0Qx5Zgclw',
+  authDomain: 'temple-website-fd4ab.firebaseapp.com',
+  projectId: 'temple-website-fd4ab',
+  storageBucket: 'temple-website-fd4ab.firebasestorage.app',
+  messagingSenderId: '310856476845',
+  appId: '1:310856476845:web:729021e08bca364b523e24',
 };
 
 // Use the same exact, lowercase email in firebase-firestore.rules.
-export const OWNER_EMAIL = 'REPLACE_WITH_OWNER_EMAIL';
+export const OWNER_EMAIL = 'rvs5656@gmail.com';
 
 export const firebaseConfigured = Object.values(firebaseConfig).every(
   (value) => value && !value.startsWith('REPLACE_WITH'),

@@ -13,6 +13,8 @@ The existing static temple website uses HTML, CSS, and vanilla JavaScript module
 
 Temple description and visit information remain in `index.html`. The existing timing area had no bundled timing records; it already rendered Firestore timings when configured. The gallery remains display-only and still reads the public `photos` collection; this project adds no photo upload feature or Storage rules.
 
+The public website and admin dashboard support English and Kannada using the language toggle in the header. The selected language is remembered in the browser and shared between both pages. Interface text, accessible labels, date/month names, and calendar weekdays change language; event, pooja timing, and gallery content remains exactly as entered in Firestore.
+
 ## Firebase Console setup
 
 1. Create a Firebase project and register a Web App.

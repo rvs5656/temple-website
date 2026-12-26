@@ -1,10 +1,12 @@
 import { firebaseConfigured } from './firebase-config.js';
 import { getFirebase } from './firebase-client.js';
+import { getLanguage, initializeLanguage, t } from './i18n.js';
 
 const events = [];
 const poojaTimings = [];
 const photos = [];
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+const statuses = new Map();
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -16,14 +18,21 @@ function localDate(dateString) {
 function formatDate(dateString, options = { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) {
   const date = localDate(dateString);
   return date && !Number.isNaN(date.getTime())
-    ? new Intl.DateTimeFormat('en-IN', options).format(date)
-    : 'Date to be announced';
+    ? new Intl.DateTimeFormat(getLanguage() === 'kn' ? 'kn-IN-u-nu-knda' : 'en-IN', options).format(date)
+    : t('dateToAnnounced');
 }
 
-function setStatus(id, message, isError = false) {
+function setStatus(id, key, values = {}, isError = false) {
+  statuses.set(id, { key, values, isError });
   const status = $(`#${id}`);
-  status.textContent = message;
+  status.textContent = key ? t(key, values) : '';
   status.classList.toggle('status-error', isError);
+}
+
+function refreshStatuses() {
+  for (const [id, status] of statuses) {
+    setStatus(id, status.key, status.values, status.isError);
+  }
 }
 
 function element(tag, className, text) {
@@ -33,15 +42,15 @@ function element(tag, className, text) {
   return node;
 }
 
-function renderTimings() {
+function renderTimings(updateStatus = true) {
   const container = $('#timings-list');
   container.replaceChildren();
   if (!poojaTimings.length) {
-    setStatus('timings-status', 'Pooja timings will be announced by the temple.');
+    if (updateStatus) setStatus('timings-status', 'timingsEmpty');
     return;
   }
 
-  setStatus('timings-status', '');
+  if (updateStatus) setStatus('timings-status', '');
   for (const timing of poojaTimings) {
     const card = element('article', 'timing-card');
     card.append(element('span', 'timing-day', timing.day || 'Daily'));
@@ -58,18 +67,18 @@ function makeEventCard(event) {
   card.append(element('h3', '', event.title));
   card.append(element('p', 'event-time', [event.startTime, event.endTime].filter(Boolean).join(' – ')));
   if (event.description) card.append(element('p', 'event-description', event.description));
-  if (event.status === 'cancelled') card.append(element('span', 'cancelled-label', 'Cancelled'));
+  if (event.status === 'cancelled') card.append(element('span', 'cancelled-label', t('cancelled')));
   if (event.photoUrl) {
     const image = document.createElement('img');
     image.src = event.photoUrl;
-    image.alt = event.title ? `Photo for ${event.title}` : 'Temple event';
+    image.alt = event.title || t('eventPhotoAlt');
     image.loading = 'lazy';
     card.append(image);
   }
   return card;
 }
 
-function renderEvents() {
+function renderEvents(updateStatus = true) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const todayKey = [
@@ -84,7 +93,7 @@ function renderEvents() {
 
   const upcomingContainer = $('#events-list');
   upcomingContainer.replaceChildren(...upcoming.slice(0, 6).map(makeEventCard));
-  setStatus('events-status', upcoming.length ? '' : 'There are no upcoming events at the moment. Please check back soon.');
+  if (updateStatus) setStatus('events-status', upcoming.length ? '' : 'eventsEmpty');
 
   const archiveContainer = $('#archive-list');
   archiveContainer.replaceChildren();
@@ -92,10 +101,10 @@ function renderEvents() {
     const item = element('article', 'archive-item');
     item.append(element('span', '', formatDate(event.eventDate, { day: 'numeric', month: 'short', year: 'numeric' })));
     item.append(element('strong', '', event.title));
-    if (event.status === 'cancelled') item.append(element('span', 'cancelled-label', 'Cancelled'));
+    if (event.status === 'cancelled') item.append(element('span', 'cancelled-label', t('cancelled')));
     archiveContainer.append(item);
   }
-  if (!archive.length) archiveContainer.append(element('p', 'status-message', 'Past events will appear here.'));
+  if (!archive.length) archiveContainer.append(element('p', 'status-message', t('pastEventsEmpty')));
   renderCalendar();
 }
 
@@ -103,10 +112,12 @@ function renderCalendar() {
   const grid = $('#calendar-grid');
   const monthLabel = $('#calendar-month');
   if (!grid || !monthLabel) return;
-  monthLabel.textContent = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(calendarMonth);
+  const locale = getLanguage() === 'kn' ? 'kn-IN-u-nu-knda' : 'en-IN';
+  monthLabel.textContent = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(calendarMonth);
   grid.replaceChildren();
-  for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
-    grid.append(element('div', 'calendar-weekday', day));
+  for (let day = 0; day < 7; day += 1) {
+    const weekday = new Date(2023, 0, 1 + day);
+    grid.append(element('div', 'calendar-weekday', new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(weekday)));
   }
 
   const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay();
@@ -117,7 +128,7 @@ function renderCalendar() {
   for (let day = 1; day <= daysInMonth; day += 1) {
     const cell = element('div', 'calendar-cell');
     const key = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    cell.append(element('span', 'calendar-day-number', String(day)));
+    cell.append(element('span', 'calendar-day-number', new Intl.NumberFormat(locale).format(day)));
     for (const event of events.filter((item) => item.eventDate === key && item.status === 'published')) {
       const label = element('span', 'calendar-event', event.title);
       label.title = event.title;
@@ -127,20 +138,20 @@ function renderCalendar() {
   }
 }
 
-function renderGallery() {
+function renderGallery(updateStatus = true) {
   const container = $('#gallery-list');
   container.replaceChildren();
   if (!photos.length) {
-    setStatus('gallery-status', 'No photographs have been added yet.');
+    if (updateStatus) setStatus('gallery-status', 'noPhotos');
     return;
   }
-  setStatus('gallery-status', '');
+  if (updateStatus) setStatus('gallery-status', '');
   for (const photo of photos) {
     const figure = document.createElement('figure');
     figure.className = 'gallery-photo';
     const image = document.createElement('img');
     image.src = photo.photoUrl;
-    image.alt = photo.caption || 'A moment at the temple';
+    image.alt = photo.caption || t('galleryEyebrow');
     image.loading = 'lazy';
     figure.append(image);
     if (photo.caption) figure.append(element('figcaption', '', photo.caption));
@@ -154,13 +165,15 @@ function configureNavigation() {
   button.addEventListener('click', () => {
     const expanded = button.getAttribute('aria-expanded') === 'true';
     button.setAttribute('aria-expanded', String(!expanded));
-    button.setAttribute('aria-label', expanded ? 'Open navigation' : 'Close navigation');
+    button.dataset.i18nAriaLabel = expanded ? 'menuOpen' : 'menuClose';
+    button.setAttribute('aria-label', t(button.dataset.i18nAriaLabel));
     nav.classList.toggle('nav-open', !expanded);
   });
   nav.addEventListener('click', (event) => {
     if (event.target.closest('a')) {
       button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-label', 'Open navigation');
+      button.dataset.i18nAriaLabel = 'menuOpen';
+      button.setAttribute('aria-label', t('menuOpen'));
       nav.classList.remove('nav-open');
     }
   });
@@ -175,27 +188,33 @@ async function loadPublicContent() {
       events.splice(0, events.length, ...snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
       setStatus('events-status', '');
       renderEvents();
-    }, (error) => setStatus('events-status', `Events could not be loaded: ${error.message}`, true));
+    }, (error) => setStatus('events-status', 'eventsError', { error: error.message }, true));
 
     onSnapshot(collection(db, 'poojaTimings'), (snapshot) => {
       poojaTimings.splice(0, poojaTimings.length, ...snapshot.docs.map((item) => item.data()));
       setStatus('timings-status', '');
       renderTimings();
-    }, (error) => setStatus('timings-status', `Pooja timings could not be loaded: ${error.message}`, true));
+    }, (error) => setStatus('timings-status', 'timingsError', { error: error.message }, true));
 
     onSnapshot(collection(db, 'photos'), (snapshot) => {
       photos.splice(0, photos.length, ...snapshot.docs.map((item) => item.data()));
       setStatus('gallery-status', '');
       renderGallery();
-    }, (error) => setStatus('gallery-status', `Photos could not be loaded: ${error.message}`, true));
+    }, (error) => setStatus('gallery-status', 'galleryError', { error: error.message }, true));
   } catch (error) {
-    setStatus('events-status', `Firebase could not be initialized: ${error.message}`, true);
-    setStatus('timings-status', 'Live timings are unavailable.', true);
-    setStatus('gallery-status', 'The gallery is unavailable.', true);
+    setStatus('events-status', 'firebaseInitError', { error: error.message }, true);
+    setStatus('timings-status', 'timingsUnavailable', {}, true);
+    setStatus('gallery-status', 'galleryUnavailable', {}, true);
   }
 }
 
-$('#copyright-year').textContent = String(new Date().getFullYear());
+function renderCopyrightYear() {
+  $('#copyright-year').textContent = new Intl.NumberFormat(
+    getLanguage() === 'kn' ? 'kn-IN-u-nu-knda' : 'en-IN',
+  ).format(new Date().getFullYear());
+}
+
+renderCopyrightYear();
 $('#calendar-previous').addEventListener('click', () => {
   calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
   renderCalendar();
@@ -207,4 +226,12 @@ $('#calendar-next').addEventListener('click', () => {
 
 configureNavigation();
 renderCalendar();
+initializeLanguage(() => {
+  renderCalendar();
+  renderTimings(false);
+  renderEvents(false);
+  renderGallery(false);
+  refreshStatuses();
+  renderCopyrightYear();
+});
 loadPublicContent();

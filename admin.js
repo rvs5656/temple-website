@@ -1,5 +1,6 @@
 import { firebaseConfigured, OWNER_EMAIL } from './firebase-config.js';
 import { getFirebase } from './firebase-client.js';
+import { getLanguage, initializeLanguage, t } from './i18n.js';
 
 const $ = (selector) => document.querySelector(selector);
 let services;
@@ -7,6 +8,8 @@ let currentUser;
 let events = [];
 let timings = [];
 let unsubscribeData = [];
+let currentStatus = null;
+let accessMessageState = null;
 
 function textElement(tag, className, value) {
   const node = document.createElement(tag);
@@ -15,9 +18,10 @@ function textElement(tag, className, value) {
   return node;
 }
 
-function showStatus(message, isError = false) {
+function showStatus(key, values = {}, isError = false) {
+  currentStatus = key ? { key, values, isError } : null;
   const status = $('#dashboard-status');
-  status.textContent = message;
+  status.textContent = key ? t(key, values) : '';
   status.classList.toggle('status-error', isError);
 }
 
@@ -33,8 +37,8 @@ function stopDashboard() {
 
 function formatDate(dateString) {
   const [year, month, day] = (dateString || '').split('-').map(Number);
-  if (!year || !month || !day) return 'Date not set';
-  return new Intl.DateTimeFormat('en-IN', {
+  if (!year || !month || !day) return t('dateNotSet');
+  return new Intl.DateTimeFormat(getLanguage() === 'kn' ? 'kn-IN-u-nu-knda' : 'en-IN', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -55,7 +59,7 @@ function renderEvents() {
   const container = $('#admin-events');
   container.replaceChildren();
   if (!events.length) {
-    container.append(textElement('p', 'empty-message', 'No events have been added yet.'));
+    container.append(textElement('p', 'empty-message', t('noEvents')));
     return;
   }
   for (const item of [...events].sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''))) {
@@ -63,23 +67,23 @@ function renderEvents() {
     row.className = 'admin-row';
     const details = document.createElement('div');
     details.append(textElement('strong', '', item.title));
-    details.append(textElement('p', '', `${formatDate(item.eventDate)} · ${item.startTime || ''}${item.endTime ? ` – ${item.endTime}` : ''}${item.status === 'cancelled' ? ' · Cancelled' : ''}`));
+    details.append(textElement('p', '', `${formatDate(item.eventDate)} · ${item.startTime || ''}${item.endTime ? ` – ${item.endTime}` : ''}${item.status === 'cancelled' ? ` · ${t('cancelled')}` : ''}`));
     const actions = document.createElement('div');
     actions.className = 'row-actions';
-    addAction(actions, 'Edit', () => editEvent(item));
+    addAction(actions, t('edit'), () => editEvent(item));
     const nextStatus = item.status === 'cancelled' ? 'published' : 'cancelled';
-    addAction(actions, item.status === 'cancelled' ? 'Publish' : 'Cancel', async () => {
-      if (nextStatus === 'cancelled' && !window.confirm(`Cancel "${item.title}"?`)) return;
+    addAction(actions, item.status === 'cancelled' ? t('publish') : t('cancel'), async () => {
+      if (nextStatus === 'cancelled' && !window.confirm(t('confirmCancelEvent', { name: item.title }))) return;
       await perform(() => services.firestoreSdk.updateDoc(
         services.firestoreSdk.doc(services.db, 'events', item.id),
         { status: nextStatus },
-      ), nextStatus === 'published' ? 'Event published.' : 'Event cancelled.');
+      ), nextStatus === 'published' ? 'eventPublished' : 'eventCancelled');
     });
-    addAction(actions, 'Delete', async () => {
-      if (!window.confirm(`Permanently delete "${item.title}"?`)) return;
+    addAction(actions, t('delete'), async () => {
+      if (!window.confirm(t('confirmDeleteEvent', { name: item.title }))) return;
       await perform(() => services.firestoreSdk.deleteDoc(
         services.firestoreSdk.doc(services.db, 'events', item.id),
-      ), 'Event deleted.');
+      ), 'eventDeleted');
     });
     row.append(details, actions);
     container.append(row);
@@ -90,7 +94,7 @@ function renderTimings() {
   const container = $('#admin-timings');
   container.replaceChildren();
   if (!timings.length) {
-    container.append(textElement('p', 'empty-message', 'No pooja timings have been added.'));
+    container.append(textElement('p', 'empty-message', t('noTimings')));
     return;
   }
   for (const item of timings) {
@@ -102,12 +106,12 @@ function renderTimings() {
     if (item.description) details.append(textElement('p', 'row-description', item.description));
     const actions = document.createElement('div');
     actions.className = 'row-actions';
-    addAction(actions, 'Edit', () => editTiming(item));
-    addAction(actions, 'Delete', async () => {
-      if (!window.confirm(`Delete "${item.name}"?`)) return;
+    addAction(actions, t('edit'), () => editTiming(item));
+    addAction(actions, t('delete'), async () => {
+      if (!window.confirm(t('confirmDeleteTiming', { name: item.name }))) return;
       await perform(() => services.firestoreSdk.deleteDoc(
         services.firestoreSdk.doc(services.db, 'poojaTimings', item.id),
-      ), 'Pooja timing deleted.');
+      ), 'timingDeleted');
     });
     row.append(details, actions);
     container.append(row);
@@ -123,8 +127,8 @@ function editEvent(item) {
   $('#event-description').value = item.description || '';
   $('#event-photo').value = item.photoUrl || '';
   $('#event-status').value = item.status === 'cancelled' ? 'cancelled' : 'published';
-  $('#event-form-heading').textContent = 'Edit event';
-  $('#event-submit').textContent = 'Save changes';
+  $('#event-form-heading').textContent = t('editEvent');
+  $('#event-submit').textContent = t('saveChanges');
   $('#event-cancel-edit').hidden = false;
   $('#event-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -133,8 +137,8 @@ function resetEventForm() {
   $('#event-form').reset();
   $('#event-id').value = '';
   $('#event-status').value = 'published';
-  $('#event-form-heading').textContent = 'Add an event';
-  $('#event-submit').textContent = 'Publish event';
+  $('#event-form-heading').textContent = t('addEvent');
+  $('#event-submit').textContent = t('publishEvent');
   $('#event-cancel-edit').hidden = true;
 }
 
@@ -145,8 +149,8 @@ function editTiming(item) {
   $('#timing-start').value = item.startTime || '';
   $('#timing-end').value = item.endTime || '';
   $('#timing-description').value = item.description || '';
-  $('#timing-form-heading').textContent = 'Edit pooja timing';
-  $('#timing-submit').textContent = 'Save changes';
+  $('#timing-form-heading').textContent = t('editTiming');
+  $('#timing-submit').textContent = t('saveChanges');
   $('#timing-cancel-edit').hidden = false;
   $('#timing-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -154,18 +158,18 @@ function editTiming(item) {
 function resetTimingForm() {
   $('#timing-form').reset();
   $('#timing-id').value = '';
-  $('#timing-form-heading').textContent = 'Pooja timings';
-  $('#timing-submit').textContent = 'Add timing';
+  $('#timing-form-heading').textContent = t('poojaTimings');
+  $('#timing-submit').textContent = t('addTiming');
   $('#timing-cancel-edit').hidden = true;
 }
 
-async function perform(operation, successMessage) {
+async function perform(operation, successKey) {
   showStatus('');
   try {
     await operation();
-    showStatus(successMessage);
+    showStatus(successKey);
   } catch (error) {
-    showStatus(error.message, true);
+    showStatus('firebaseOperationError', { error: error.message }, true);
   }
 }
 
@@ -173,7 +177,7 @@ function listenToCollection(collectionName, onData) {
   const { collection, onSnapshot } = services.firestoreSdk;
   const unsubscribe = onSnapshot(collection(services.db, collectionName), (snapshot) => {
     onData(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-  }, (error) => showStatus(`Could not load ${collectionName}: ${error.message}`, true));
+  }, (error) => showStatus('loadCollectionError', { collection: collectionName, error: error.message }, true));
   unsubscribeData.push(unsubscribe);
 }
 
@@ -205,7 +209,8 @@ async function refreshAccess(user) {
     if (!authorized) {
       $('#login-panel').hidden = true;
       $('#access-panel').hidden = false;
-      $('#access-message').textContent = `Only the verified Google account configured as OWNER_EMAIL (${OWNER_EMAIL}) can manage this website.`;
+      accessMessageState = { key: 'ownerOnly', values: { email: OWNER_EMAIL } };
+      $('#access-message').textContent = t(accessMessageState.key, accessMessageState.values);
       return;
     }
     startDashboard();
@@ -213,7 +218,8 @@ async function refreshAccess(user) {
     if (currentUser?.uid !== user.uid) return;
     $('#login-panel').hidden = true;
     $('#access-panel').hidden = false;
-    $('#access-message').textContent = `Could not verify your permissions: ${error.message}`;
+    accessMessageState = { key: 'permissionCheckError', values: { error: error.message } };
+    $('#access-message').textContent = t(accessMessageState.key, accessMessageState.values);
   }
 }
 
@@ -221,7 +227,7 @@ async function signOut() {
   try {
     await services.authSdk.signOut(services.auth);
   } catch (error) {
-    showStatus(`Sign out failed: ${error.message}`, true);
+    showStatus('signOutError', { error: error.message }, true);
   }
 }
 
@@ -231,7 +237,7 @@ $('#event-form').addEventListener('submit', async (event) => {
   const id = $('#event-id').value;
   const photoUrl = $('#event-photo').value.trim();
   if (photoUrl && !/^https:\/\//i.test(photoUrl)) {
-    showStatus('Event photo links must use HTTPS.', true);
+    showStatus('photoHttpsOnly', {}, true);
     return;
   }
   const data = {
@@ -249,7 +255,7 @@ $('#event-form').addEventListener('submit', async (event) => {
       ...data,
       createdAt: serverTimestamp(),
       createdBy: currentUser.uid,
-    }), id ? 'Event updated.' : 'Event published.');
+    }), id ? 'eventUpdated' : 'eventPublished');
   if (!$('#dashboard-status').classList.contains('status-error')) resetEventForm();
 });
 
@@ -269,7 +275,7 @@ $('#timing-form').addEventListener('submit', async (event) => {
   };
   await perform(() => id
     ? updateDoc(doc(services.db, 'poojaTimings', id), data)
-    : addDoc(collection(services.db, 'poojaTimings'), data), id ? 'Pooja timing updated.' : 'Pooja timing added.');
+    : addDoc(collection(services.db, 'poojaTimings'), data), id ? 'timingUpdated' : 'timingAdded');
   if (!$('#dashboard-status').classList.contains('status-error')) resetTimingForm();
 });
 
@@ -307,3 +313,26 @@ if (!firebaseConfigured || !ownerEmailConfigured) {
     $('#configuration-message').append(textElement('p', 'login-error', error.message));
   });
 }
+
+initializeLanguage(() => {
+  renderEvents();
+  renderTimings();
+  if ($('#event-id').value) {
+    $('#event-form-heading').textContent = t('editEvent');
+    $('#event-submit').textContent = t('saveChanges');
+  } else {
+    $('#event-form-heading').textContent = t('addEvent');
+    $('#event-submit').textContent = t('publishEvent');
+  }
+  if ($('#timing-id').value) {
+    $('#timing-form-heading').textContent = t('editTiming');
+    $('#timing-submit').textContent = t('saveChanges');
+  } else {
+    $('#timing-form-heading').textContent = t('poojaTimings');
+    $('#timing-submit').textContent = t('addTiming');
+  }
+  if (currentStatus) showStatus(currentStatus.key, currentStatus.values, currentStatus.isError);
+  if (accessMessageState) {
+    $('#access-message').textContent = t(accessMessageState.key, accessMessageState.values);
+  }
+});

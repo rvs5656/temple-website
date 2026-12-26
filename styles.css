@@ -16,6 +16,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+:lang(kn) { font-family: "Noto Sans Kannada", Arial, Helvetica, sans-serif; }
 body { min-width: 320px; margin: 0; }
 button, input, textarea, select { font: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -118,7 +119,10 @@ h1 em, h2 em { color: var(--saffron); font-weight: 400; }
 
 .admin-body { min-height: 100vh; background: #f4f0e8; }
 .admin-header { border-bottom: 1px solid var(--line); }
+.admin-header-actions { display: flex; align-items: center; gap: 18px; }
 .admin-return { color: var(--muted); font-size: 11px; }
+.language-toggle { flex: 0 0 auto; border: 1px solid var(--line); padding: 8px 11px; background: var(--white); color: var(--saffron); font-size: 11px; font-weight: 700; cursor: pointer; }
+.language-toggle:hover { border-color: var(--saffron); }
 .admin-main { width: min(100% - 36px, 900px); margin: 38px auto 70px; }
 .admin-login, .admin-message { max-width: 520px; margin: 9vh auto; padding: 35px; border: 1px solid var(--line); background: var(--paper); }
 .admin-login h1, .admin-message h1, .dashboard-heading h1 { margin: 0 0 13px; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 400; }
@@ -161,8 +165,16 @@ h1 em, h2 em { color: var(--saffron); font-weight: 400; }
   .section-tint { padding-right: 26px; padding-left: 26px; }
   .visit-section { padding-right: 26px; padding-left: 26px; }
 }
+@media (max-width: 960px) {
+  .site-header .main-nav { display: none; position: absolute; top: 67px; right: 0; left: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 20px 18px; border-top: 1px solid var(--line); background: var(--paper); }
+  .site-header .main-nav.nav-open { display: flex; }
+  .site-header .main-nav a { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .site-header .menu-toggle { display: block; }
+}
 @media (max-width: 640px) {
   .site-header, .admin-header { min-height: 68px; padding: 12px 18px; }
+  .site-header { gap: 10px; }
+  .site-header .brand { min-width: 0; flex: 1 1 auto; }
   .brand-mark { width: 35px; height: 35px; font-size: 22px; }
   .brand-name { font-size: 12px; }
   .main-nav { display: none; position: absolute; top: 67px; right: 0; left: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 20px 18px; border-top: 1px solid var(--line); background: var(--paper); }
@@ -193,6 +205,7 @@ h1 em, h2 em { color: var(--saffron); font-weight: 400; }
   .visit-card { min-height: 210px; }
   .site-footer { align-items: flex-start; flex-direction: column; gap: 12px; padding: 22px 20px; }
   .admin-header { align-items: flex-start; }
+  .admin-header-actions { align-items: flex-end; flex-direction: column-reverse; gap: 8px; }
   .admin-main { width: min(100% - 26px, 900px); margin-top: 23px; }
   .admin-login, .admin-message { margin-top: 7vh; padding: 25px 21px; }
   .dashboard-heading { align-items: flex-start; flex-direction: column; }

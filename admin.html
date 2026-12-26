@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fbf7ee">
     <meta name="robots" content="noindex, nofollow">
-    <title>Admin · Sri Mahishasura Mardhini Devi Sannidhi</title>
+    <title data-i18n="adminPageTitle">Admin · Sri Mahishasura Mardhini Devi Sannidhi</title>
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="admin.js"></script>
   </head>
@@ -13,81 +13,84 @@
     <header class="admin-header">
       <a class="brand" href="index.html">
         <span class="brand-mark" aria-hidden="true">ॐ</span>
-        <span class="brand-name">Sri Mahishasura Mardhini<small>Website administration</small></span>
+        <span class="brand-name"><span data-i18n="siteName">Sri Mahishasura Mardhini</span><small data-i18n="websiteAdministration">Website administration</small></span>
       </a>
-      <a class="admin-return" href="index.html">← Public website</a>
+      <div class="admin-header-actions">
+        <button class="language-toggle" type="button" data-language-toggle aria-label="Switch language to Kannada">ಕನ್ನಡ</button>
+        <a class="admin-return" href="index.html" data-i18n="publicWebsite">← Public website</a>
+      </div>
     </header>
 
     <main class="admin-main">
       <section id="configuration-message" class="admin-message" hidden>
-        <p class="eyebrow">One-time setup</p>
-        <h1>Connect Firebase</h1>
-        <p>Set the Firebase web app settings and <code>OWNER_EMAIL</code> in <code>firebase-config.js</code> before signing in.</p>
+        <p class="eyebrow" data-i18n="setupEyebrow">One-time setup</p>
+        <h1 data-i18n="connectFirebase">Connect Firebase</h1>
+        <p><span data-i18n="setupInstructions">Set the Firebase web app settings and OWNER_EMAIL in firebase-config.js before signing in.</span></p>
       </section>
 
       <section id="login-panel" class="admin-login" hidden>
-        <p class="eyebrow">Temple administration</p>
-        <h1>Admin sign in</h1>
-        <p>Sign in with the verified Google account configured as the website owner.</p>
-        <button id="google-sign-in" class="button button-dark" type="button">Continue with Google</button>
+        <p class="eyebrow" data-i18n="adminEyebrow">Temple administration</p>
+        <h1 data-i18n="adminSignIn">Admin sign in</h1>
+        <p data-i18n="signInInstructions">Sign in with the verified Google account configured as the website owner.</p>
+        <button id="google-sign-in" class="button button-dark" type="button" data-i18n="continueGoogle">Continue with Google</button>
       </section>
 
       <section id="access-panel" class="admin-message" hidden>
-        <p class="eyebrow">Temple administration</p>
-        <h1>Admin access required</h1>
+        <p class="eyebrow" data-i18n="adminEyebrow">Temple administration</p>
+        <h1 data-i18n="accessRequired">Admin access required</h1>
         <p id="access-message">This Google account is not authorized to manage the website.</p>
-        <button id="access-sign-out" class="button button-dark" type="button">Sign out</button>
+        <button id="access-sign-out" class="button button-dark" type="button" data-i18n="signOut">Sign out</button>
       </section>
 
       <section id="dashboard" hidden>
         <div class="dashboard-heading">
-          <div><p class="eyebrow">Admin dashboard</p><h1>Manage temple updates</h1></div>
-          <div class="account-block"><span id="admin-email"></span><button id="dashboard-sign-out" class="text-button" type="button">Sign out</button></div>
+          <div><p class="eyebrow" data-i18n="dashboardEyebrow">Admin dashboard</p><h1 data-i18n="manageUpdates">Manage temple updates</h1></div>
+          <div class="account-block"><span id="admin-email"></span><button id="dashboard-sign-out" class="text-button" type="button" data-i18n="signOut">Sign out</button></div>
         </div>
         <p id="dashboard-status" class="dashboard-status" role="status" aria-live="polite"></p>
 
         <section class="admin-panel" aria-labelledby="event-form-heading">
-          <p class="eyebrow">Share an update</p>
-          <h2 id="event-form-heading">Add an event</h2>
+          <p class="eyebrow" data-i18n="shareUpdate">Share an update</p>
+          <h2 id="event-form-heading" data-i18n="addEvent">Add an event</h2>
           <form id="event-form" class="admin-form">
             <input id="event-id" type="hidden">
             <input id="event-status" type="hidden" value="published">
-            <label>Event name<input id="event-title" name="title" required maxlength="120"></label>
+            <label><span data-i18n="eventName">Event name</span><input id="event-title" name="title" required maxlength="120"></label>
             <div class="form-row">
-              <label>Event date<input id="event-date" name="eventDate" type="date" required></label>
-              <label>Start time<input id="event-start" name="startTime" type="time" required></label>
-              <label>End time (optional)<input id="event-end" name="endTime" type="time"></label>
+              <label><span data-i18n="eventDate">Event date</span><input id="event-date" name="eventDate" type="date" required></label>
+              <label><span data-i18n="startTime">Start time</span><input id="event-start" name="startTime" type="time" required></label>
+              <label><span data-i18n="endTimeOptional">End time (optional)</span><input id="event-end" name="endTime" type="time"></label>
             </div>
-            <label>Description<textarea id="event-description" name="description" rows="3" maxlength="2000"></textarea></label>
-            <label>Event photograph URL (optional)<input id="event-photo" name="photoUrl" type="url" placeholder="https://…"></label>
+            <label><span data-i18n="description">Description</span><textarea id="event-description" name="description" rows="3" maxlength="2000"></textarea></label>
+            <label><span data-i18n="eventPhoto">Event photograph URL (optional)</span><input id="event-photo" name="photoUrl" type="url" placeholder="https://…"></label>
             <div class="form-actions">
-              <button id="event-submit" class="button button-dark" type="submit">Publish event</button>
-              <button id="event-cancel-edit" class="text-button" type="button" hidden>Cancel edit</button>
+              <button id="event-submit" class="button button-dark" type="submit" data-i18n="publishEvent">Publish event</button>
+              <button id="event-cancel-edit" class="text-button" type="button" hidden data-i18n="cancelEdit">Cancel edit</button>
             </div>
           </form>
         </section>
 
         <section class="admin-panel" aria-labelledby="event-list-heading">
-          <p class="eyebrow">Published content</p>
-          <h2 id="event-list-heading">Events</h2>
+          <p class="eyebrow" data-i18n="publishedContent">Published content</p>
+          <h2 id="event-list-heading" data-i18n="events">Events</h2>
           <div id="admin-events" class="admin-list"></div>
         </section>
 
         <section class="admin-panel" aria-labelledby="timing-form-heading">
-          <p class="eyebrow">Keep devotees informed</p>
-          <h2 id="timing-form-heading">Pooja timings</h2>
+          <p class="eyebrow" data-i18n="keepInformed">Keep devotees informed</p>
+          <h2 id="timing-form-heading" data-i18n="poojaTimings">Pooja timings</h2>
           <form id="timing-form" class="admin-form">
             <input id="timing-id" type="hidden">
-            <label>Pooja name<input id="timing-name" required maxlength="100"></label>
+            <label><span data-i18n="poojaName">Pooja name</span><input id="timing-name" required maxlength="100"></label>
             <div class="form-row">
-              <label>Day(s)<input id="timing-day" required placeholder="Daily, Friday, Festival days"></label>
-              <label>Start time<input id="timing-start" type="time" required></label>
-              <label>End time (optional)<input id="timing-end" type="time"></label>
+              <label><span data-i18n="days">Day(s)</span><input id="timing-day" required placeholder="Daily, Friday, Festival days" data-i18n-placeholder="daysPlaceholder"></label>
+              <label><span data-i18n="startTime">Start time</span><input id="timing-start" type="time" required></label>
+              <label><span data-i18n="endTimeOptional">End time (optional)</span><input id="timing-end" type="time"></label>
             </div>
-            <label>Description (optional)<textarea id="timing-description" rows="2"></textarea></label>
+            <label><span data-i18n="description">Description (optional)</span><textarea id="timing-description" rows="2"></textarea></label>
             <div class="form-actions">
-              <button id="timing-submit" class="button button-dark" type="submit">Add timing</button>
-              <button id="timing-cancel-edit" class="text-button" type="button" hidden>Cancel edit</button>
+              <button id="timing-submit" class="button button-dark" type="submit" data-i18n="addTiming">Add timing</button>
+              <button id="timing-cancel-edit" class="text-button" type="button" hidden data-i18n="cancelEdit">Cancel edit</button>
             </div>
           </form>
           <div id="admin-timings" class="admin-list"></div>

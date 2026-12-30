@@ -1,10 +1,12 @@
 import { firebaseConfigured } from './firebase-config.js';
 import { getFirebase } from './firebase-client.js';
+import { driveGalleryPhotos } from './drive-gallery-config.js';
 import { getLanguage, initializeLanguage, t } from './i18n.js';
 
 const events = [];
 const poojaTimings = [];
 const photos = [];
+let firestoreGalleryError = '';
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = dateKey(new Date());
 let timingsLoaded = false;
@@ -206,10 +208,46 @@ function renderCalendarSelection() {
 function makePhotoFigure(photo) {
   const figure = document.createElement('figure');
   figure.className = 'gallery-photo';
+  const loading = element('span', 'gallery-loading', t('photoLoading'));
+  loading.setAttribute('aria-live', 'polite');
+  figure.append(loading);
+
+  if (photo.previewUrl) {
+    const preview = document.createElement('iframe');
+    preview.src = photo.previewUrl;
+    preview.title = photo.caption || t('galleryEyebrow');
+    preview.loading = 'lazy';
+    const loadTimeout = window.setTimeout(() => {
+      loading.textContent = t('photoUnavailable');
+      loading.classList.add('gallery-photo-error');
+    }, 15000);
+    preview.addEventListener('load', () => {
+      window.clearTimeout(loadTimeout);
+      figure.classList.add('gallery-photo-loaded');
+      loading.remove();
+    }, { once: true });
+    preview.addEventListener('error', () => {
+      window.clearTimeout(loadTimeout);
+      loading.textContent = t('photoUnavailable');
+      loading.classList.add('gallery-photo-error');
+    }, { once: true });
+    figure.append(preview);
+    if (photo.caption) figure.append(element('figcaption', '', photo.caption));
+    return figure;
+  }
+
   const image = document.createElement('img');
   image.src = photo.photoUrl;
   image.alt = photo.caption || t('galleryEyebrow');
   image.loading = 'lazy';
+  image.addEventListener('load', () => {
+    figure.classList.add('gallery-photo-loaded');
+    loading.remove();
+  }, { once: true });
+  image.addEventListener('error', () => {
+    loading.textContent = t('photoUnavailable');
+    loading.classList.add('gallery-photo-error');
+  }, { once: true });
   figure.append(image);
   if (photo.caption) figure.append(element('figcaption', '', photo.caption));
   return figure;
@@ -221,10 +259,15 @@ function renderPhotoCollection(container, collection) {
 }
 
 function renderGallery(updateStatus = true) {
-  if (updateStatus) setStatus('gallery-status', photos.length ? '' : 'noPhotos');
-  renderPhotoCollection($('#gallery-list'), photos);
-  renderPhotoCollection($('#home-photos'), photos.slice(0, 1));
-  renderPhotoCollection($('#about-photos'), photos);
+  const galleryPhotos = [...photos, ...driveGalleryPhotos];
+  if (updateStatus) {
+    if (firestoreGalleryError) setStatus('gallery-status', 'galleryError', { error: firestoreGalleryError }, true);
+    else if (galleryPhotos.length) setStatus('gallery-status');
+    else setStatus('gallery-status', 'noPhotos');
+  }
+  renderPhotoCollection($('#gallery-list'), galleryPhotos);
+  renderPhotoCollection($('#home-photos'), galleryPhotos.slice(0, 1));
+  renderPhotoCollection($('#about-photos'), galleryPhotos);
 }
 
 function configureNavigation() {
@@ -274,15 +317,19 @@ async function loadPublicContent() {
 
     onSnapshot(collection(db, 'photos'), (snapshot) => {
       photos.splice(0, photos.length, ...snapshot.docs.map((item) => item.data()));
-      setStatus('gallery-status', '');
+      firestoreGalleryError = '';
       renderGallery();
-    }, (error) => setStatus('gallery-status', 'galleryError', { error: error.message }, true));
+    }, (error) => {
+      firestoreGalleryError = error.message;
+      renderGallery();
+    });
   } catch (error) {
     setStatus('events-status', 'firebaseInitError', { error: error.message }, true);
     setStatus('home-events-status', 'firebaseInitError', { error: error.message }, true);
     setStatus('timings-status', 'timingsUnavailable', {}, true);
     setStatus('today-timings-status', 'timingsUnavailable', {}, true);
-    setStatus('gallery-status', 'galleryUnavailable', {}, true);
+    firestoreGalleryError = error.message;
+    renderGallery();
   }
 }
 

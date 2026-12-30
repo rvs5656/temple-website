@@ -11,7 +11,15 @@ The existing static temple website uses HTML, CSS, and vanilla JavaScript module
 - `firebase-client.js` loads the Firebase JavaScript SDK modules from Google's CDN. `firebase-config.js` holds the browser configuration and owner email placeholders.
 - `firebase-firestore.rules` is the server-enforced access policy.
 
-Temple description and visit information remain in `index.html`. The existing timing area had no bundled timing records; it already rendered Firestore timings when configured. The gallery remains display-only and still reads the public `photos` collection; this project adds no photo upload feature or Storage rules.
+Temple description and visit information remain in `index.html`. The existing timing area had no bundled timing records; it already rendered Firestore timings when configured. The gallery remains display-only and reads the public `photos` collection as well as one manually configured Google Drive preview. This adds no photo upload feature, Firebase Storage, or Firestore rule changes.
+
+## Phase 1: display public Google Drive photos
+
+The gallery includes the manually configured photo in `drive-gallery-config.js` using its Google Drive preview URL. No Google Drive API, API key, OAuth, or backend is required. The file must be shared publicly (for example, **Anyone with the link — Viewer**) for anonymous visitors to see it.
+
+The existing gallery styles, responsive layout, lazy loading, loading indicator, and unavailable-photo message are reused. The Drive preview is embedded in an iframe. Google may require sign-in if the file is not publicly shared, impose viewing/rate limits, or show Drive controls instead of a bare image. Because the preview is cross-origin, the page cannot verify whether the embedded content is the photo or a Google error/sign-in page; for high-traffic use, Drive is not a photo CDN.
+
+To test, confirm that the file is shared publicly, serve the repository with the local server below, and open the site in signed-out desktop and mobile browsers. The frame should use the configured preview URL and show the actual photo without prompting for Google sign-in. This environment could not resolve `drive.google.com`, so anonymous image rendering could not be confirmed here.
 
 The public website and admin dashboard support English and Kannada using the language toggle in the header. The selected language is remembered in the browser and shared between both pages. Interface text, accessible labels, date/month names, and calendar weekdays change language; event, pooja timing, and gallery content remains exactly as entered in Firestore.
 

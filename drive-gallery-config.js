@@ -6,5 +6,5 @@ export const driveGalleryPhotos = [
    {
     caption: 'Near By Attractions',
     previewUrl: 'https://drive.google.com/file/d/1ZUjBjyPOM99go2q6WrG03_TnjXgIRj9T/preview',
-  }
+  },
 ];

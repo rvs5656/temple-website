@@ -104,6 +104,17 @@ h1 em, h2 em { color: var(--kumkum-red); font-weight: 400; }
   margin: 0 auto 24px;
   text-align: center;
 }
+.devi-stotra-image {
+  display: block;
+  width: clamp(84px, 12vw, 128px);
+  aspect-ratio: 1;
+  margin: 0 auto 18px;
+  border: 3px solid var(--temple-ivory);
+  border-radius: 50%;
+  outline: 1px solid var(--gold);
+  object-fit: cover;
+  box-shadow: var(--shadow-temple);
+}
 .devi-stotra h1 {
   max-width: none;
   margin: 0 0 18px;

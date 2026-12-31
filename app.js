@@ -1,6 +1,7 @@
 import { firebaseConfigured } from './firebase-config.js';
 import { getFirebase } from './firebase-client.js';
 import { driveGalleryPhotos } from './drive-gallery-config.js';
+import { deviStotraImage, homePagePhotos } from './home-page-images.js';
 import { getLanguage, initializeLanguage, t } from './i18n.js';
 
 const events = [];
@@ -275,8 +276,17 @@ function renderGallery(updateStatus = true) {
     else setStatus('gallery-status', 'noPhotos');
   }
   renderPhotoCollection($('#gallery-list'), galleryPhotos);
-  renderPhotoCollection($('#home-photos'), galleryPhotos.slice(0, 1));
-  renderPhotoCollection($('#about-photos'), galleryPhotos);
+}
+
+function renderHomePhotos() {
+  const stotraImage = $('#devi-stotra-image');
+  if (deviStotraImage) {
+    stotraImage.src = deviStotraImage.src;
+    stotraImage.alt = deviStotraImage.alt;
+    stotraImage.hidden = false;
+  }
+  renderPhotoCollection($('#home-photos'), homePagePhotos);
+  renderPhotoCollection($('#about-photos'), homePagePhotos);
 }
 
 function configureNavigation() {
@@ -360,6 +370,7 @@ $('#calendar-next').addEventListener('click', () => {
 });
 
 configureNavigation();
+renderHomePhotos();
 initializeLanguage(() => {
   renderCalendar();
   renderTimings(false);

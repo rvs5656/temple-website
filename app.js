@@ -205,6 +205,44 @@ function renderCalendarSelection() {
     : [element('p', 'status-message', t('calendarNoEvents'))]));
 }
 
+function getDriveFileId(url) {
+  if (!url) return '';
+  try {
+    const parsedUrl = new URL(url, window.location.href);
+    if (parsedUrl.hostname !== 'drive.google.com') return '';
+    return parsedUrl.pathname.match(/\/file\/d\/([^/]+)/)?.[1]
+      || parsedUrl.searchParams.get('id')
+      || '';
+  } catch {
+    return '';
+  }
+}
+
+function getPhotoKey(photo) {
+  const fileId = photo.fileId || getDriveFileId(photo.previewUrl || photo.photoUrl);
+  if (fileId) return `drive:${fileId}`;
+  const photoUrl = photo.photoUrl || photo.previewUrl;
+  if (!photoUrl) return '';
+  try {
+    const normalizedUrl = new URL(photoUrl, window.location.href);
+    normalizedUrl.hash = '';
+    return `url:${normalizedUrl.href}`;
+  } catch {
+    return `url:${photoUrl}`;
+  }
+}
+
+function uniquePhotos(collection) {
+  const seen = new Set();
+  return collection.filter((photo) => {
+    const key = getPhotoKey(photo);
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function makePhotoFigure(photo) {
   const figure = document.createElement('figure');
   figure.className = 'gallery-photo';
@@ -212,10 +250,16 @@ function makePhotoFigure(photo) {
   loading.setAttribute('aria-live', 'polite');
   figure.append(loading);
 
-  if (photo.previewUrl) {
+  const title = photo.title || photo.caption || '';
+  const caption = [title, photo.description].filter(Boolean).join(' — ');
+  const previewUrl = photo.fileId
+    ? `https://drive.google.com/file/d/${encodeURIComponent(photo.fileId)}/preview`
+    : photo.previewUrl;
+
+  if (previewUrl) {
     const preview = document.createElement('iframe');
-    preview.src = photo.previewUrl;
-    preview.title = photo.caption || t('galleryEyebrow');
+    preview.src = previewUrl;
+    preview.title = caption || t('galleryEyebrow');
     preview.loading = 'lazy';
     const loadTimeout = window.setTimeout(() => {
       loading.textContent = t('photoUnavailable');
@@ -232,13 +276,13 @@ function makePhotoFigure(photo) {
       loading.classList.add('gallery-photo-error');
     }, { once: true });
     figure.append(preview);
-    if (photo.caption) figure.append(element('figcaption', '', photo.caption));
+    if (caption) figure.append(element('figcaption', '', caption));
     return figure;
   }
 
   const image = document.createElement('img');
   image.src = photo.photoUrl;
-  image.alt = photo.caption || t('galleryEyebrow');
+  image.alt = caption || t('galleryEyebrow');
   image.loading = 'lazy';
   image.addEventListener('load', () => {
     figure.classList.add('gallery-photo-loaded');
@@ -249,7 +293,7 @@ function makePhotoFigure(photo) {
     loading.classList.add('gallery-photo-error');
   }, { once: true });
   figure.append(image);
-  if (photo.caption) figure.append(element('figcaption', '', photo.caption));
+  if (caption) figure.append(element('figcaption', '', caption));
   return figure;
 }
 
@@ -259,7 +303,10 @@ function renderPhotoCollection(container, collection) {
 }
 
 function renderGallery(updateStatus = true) {
-  const galleryPhotos = [...photos, ...driveGalleryPhotos];
+  const galleryPhotos = uniquePhotos([
+    ...photos,
+    ...driveGalleryPhotos.filter((photo) => photo.fileId?.trim()),
+  ]);
   if (updateStatus) {
     if (firestoreGalleryError) setStatus('gallery-status', 'galleryError', { error: firestoreGalleryError }, true);
     else if (galleryPhotos.length) setStatus('gallery-status');

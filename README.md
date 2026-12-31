@@ -15,7 +15,19 @@ Temple description and visit information remain in `index.html`. The existing ti
 
 ## Phase 1: display public Google Drive photos
 
-The gallery includes the manually configured photo in `drive-gallery-config.js` using its Google Drive preview URL. No Google Drive API, API key, OAuth, or backend is required. The file must be shared publicly (for example, **Anyone with the link — Viewer**) for anonymous visitors to see it.
+The gallery includes manually configured Google Drive photos from `drive-gallery-config.js`. Each entry has a `fileId` and `title`, plus an optional `description`; the page generates the preview URL from the file ID. To add or remove a Drive photo, edit the `driveGalleryPhotos` array in that file. Add one object per photo, or delete its object to remove it:
+
+```js
+{
+  fileId: 'YOUR_GOOGLE_DRIVE_FILE_ID',
+  title: 'Photo title',
+  description: 'Optional description',
+}
+```
+
+Use the ID from the Google Drive file URL (the part after `/d/` and before the next `/`). Keep the existing photo entry if it should remain in the gallery. No Google Drive API, API key, OAuth, or backend is required. Each file must be shared publicly (for example, **Anyone with the link — Viewer**) for anonymous visitors to see it.
+
+The gallery removes duplicate photos by Drive file ID or photo URL, including duplicates between the Drive configuration and existing Firestore gallery records. Drive photo loading and unavailable messages are handled per photo, so one unavailable file does not prevent the others from appearing.
 
 The existing gallery styles, responsive layout, lazy loading, loading indicator, and unavailable-photo message are reused. The Drive preview is embedded in an iframe. Google may require sign-in if the file is not publicly shared, impose viewing/rate limits, or show Drive controls instead of a bare image. Because the preview is cross-origin, the page cannot verify whether the embedded content is the photo or a Google error/sign-in page; for high-traffic use, Drive is not a photo CDN.
 

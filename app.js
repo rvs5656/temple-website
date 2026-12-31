@@ -155,14 +155,23 @@ function renderCalendar() {
 
   const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay();
   const daysInMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
+  const todayKey = dateKey(new Date());
   for (let index = 0; index < firstDay; index += 1) {
     grid.append(element('div', 'calendar-cell calendar-empty'));
   }
   for (let day = 1; day <= daysInMonth; day += 1) {
     const cell = element('div', 'calendar-cell');
     const key = `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (key === todayKey) cell.classList.add('calendar-cell-today');
     cell.append(element('span', 'calendar-day-number', new Intl.NumberFormat(locale).format(day)));
     const dateEvents = events.filter((item) => item.eventDate === key && item.status === 'published');
+    if (dateEvents.length) {
+      cell.classList.add(key === todayKey
+        ? 'calendar-cell-today-event'
+        : key < todayKey
+          ? 'calendar-cell-past-event'
+          : 'calendar-cell-upcoming-event');
+    }
     cell.setAttribute('role', 'button');
     cell.setAttribute('tabindex', '0');
     cell.setAttribute('aria-pressed', String(selectedCalendarDate === key));

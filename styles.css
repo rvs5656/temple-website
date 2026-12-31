@@ -184,6 +184,10 @@ h1 em, h2 em { color: var(--kumkum-red); font-weight: 400; }
 .calendar-weekday { padding: 9px 4px; color: var(--kumkum-red); background: rgba(198, 160, 82, .10); text-align: center; font-size: 10px; font-weight: 700; }
 .calendar-cell { min-height: 81px; padding: 7px; background: rgba(255, 249, 237, .82); }
 .calendar-empty { background: transparent; }
+.calendar-cell-past-event { background: rgba(114, 93, 78, .12); }
+.calendar-cell-upcoming-event { background: rgba(198, 160, 82, .18); }
+.calendar-cell-today { box-shadow: inset 0 0 0 1px rgba(198, 160, 82, .8); }
+.calendar-cell-today-event { background: rgba(139, 30, 45, .13); box-shadow: inset 0 0 0 1px rgba(139, 30, 45, .55); }
 .calendar-day-number { display: block; margin-bottom: 5px; font-size: 10px; }
 .calendar-event { display: block; overflow: hidden; margin: 3px 0; border-left: 2px solid var(--kumkum-red); padding: 3px 4px; background: #F1DDB4; color: var(--deep-brown); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }

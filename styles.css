@@ -120,6 +120,7 @@ h1 em, h2 em { color: var(--kumkum-red); font-weight: 400; }
   font-family: "Noto Sans Kannada", "Noto Serif Kannada", Arial, Helvetica, sans-serif;
   font-size: clamp(15px, 1.8vw, 18px);
   line-height: 2;
+  white-space: pre-line;
   text-wrap: pretty;
 }
 .hero-intro { max-width: 425px; margin-bottom: 19px; color: #624D3F; font-size: 13px; line-height: 1.8; }
